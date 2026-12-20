@@ -3,7 +3,9 @@
 link tries it alone, and that pinning another moves the link."""
 
 import json
+import asyncio
 import sys
+import threading
 import types
 import unittest
 from unittest import mock
@@ -115,6 +117,31 @@ class ConnectTest(Base):
         self.assertEqual(seen, ["aa:bb:cc:dd:ee:ff", "11:22:33:44:55:66"])
         self.assertIn("Cooling dock -> Advanced", d.last_error)
 
+
+    def test_the_link_answers_while_bluez_is_asked(self):
+        """BlueZ's tools block for up to 30 s. Run on the link's loop, they
+        held every request (the stream's figures among them) for as long."""
+        d = self.link({"pinned": PINNED})
+        d.connected = False
+        release, released = threading.Event(), []
+
+        async def attach(_address):
+            return False
+
+        def bluez_connect(_address):
+            released.append(release.wait(2))
+            return False
+        d._attach, d._bluez_connect = attach, bluez_connect
+        d._dbus_path, d._known_addresses = (lambda a: None), (lambda: [])
+
+        async def meanwhile():
+            task = asyncio.ensure_future(d.connect())
+            await asyncio.wait({task}, timeout=0.2)     # the loop is ours again
+            self.assertTrue((await daemon.dispatch(d, {"op": "status"}))["ok"])
+            release.set()
+            return await task
+        self.assertFalse(self.go(meanwhile()))
+        self.assertEqual(released, [True])
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,7 @@ from unittest import mock
 
 from engine.security import apitoken
 from engine.server import feed
-from engine.server.broadcast import Broadcaster
+from engine.server.broadcast import Broadcaster, Listener, Wants
 from engine.server.models.events import TOPICS
 from engine.server.models.system import Telemetry
 from engine.server.schema import build_schema
@@ -27,6 +27,7 @@ class Stream:
         self.resp = urllib.request.urlopen(
             f"http://127.0.0.1:{port}/api/events{query}", timeout=10)
         self.events: queue.Queue = queue.Queue()
+        self.seen: set[str] = set()             # every kind that came
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self) -> None:
@@ -34,7 +35,9 @@ class Stream:
             for raw in self.resp:
                 line = raw.decode().strip()
                 if line.startswith("data:"):
-                    self.events.put((time.monotonic(), json.loads(line[5:])))
+                    event = json.loads(line[5:])
+                    self.seen.add(event["kind"])
+                    self.events.put((time.monotonic(), event))
         except (OSError, ValueError, AttributeError):    # closed under it
             pass
 
@@ -88,11 +91,14 @@ class EventStreamTest(unittest.TestCase):
         self.assertIn("preset_seq", tel["telemetry"])
 
     def test_the_figures_only_when_asked(self):
-        self.assertNotIn("stats", self.open().kinds(1.5))
+        plain = self.open()
+        plain.next("telemetry")
+        plain.next("telemetry")                 # a sample after the first
+        self.assertNotIn("stats", plain.seen)
         s = self.open("?stats=&telemetry=false")
-        kinds = s.kinds(1.5)
-        self.assertIn("stats", kinds)
-        self.assertNotIn("telemetry", kinds)
+        s.next("stats")
+        s.next("stats")
+        self.assertNotIn("telemetry", s.seen)
 
     def test_the_readings_come_at_the_interval_picked_in_settings(self):
         self.assertEqual(self.post("/api/monitoring", {"ec": 500, "kernel": 500}), 200)
@@ -156,6 +162,30 @@ class SettingsCheckTest(unittest.TestCase):
             _, ev = s.next("changed")              # connected
             _, ev = s.next("changed")
         self.assertEqual(ev, {"kind": "changed", "topics": ["system"], "cause": "read"})
+
+
+class OneSampleTest(unittest.TestCase):
+    """A sample asks each source once, however many streams are open: the
+    dock's link can take its whole timeout to answer while it connects, and
+    asked once a stream, held every client that much longer."""
+
+    def test_the_dock_is_asked_once_for_every_stream(self):
+        d = make_daemon()
+        asked = []
+        d.ask_dock = lambda req, timeout=12.0: asked.append(req) or {"present": True, "fan": 40}
+        listeners = [Listener(Wants(stats="")), Listener(Wants(stats="dock_fan,cpu_mhz")),
+                     Listener(Wants(stats="cpu_mhz"))]
+        told, _, _ = Broadcaster(d)._read(listeners, None, "digest", False)
+        self.assertEqual(asked, [{"op": "status"}])
+        fans = [row["text"] for _, ev in told if ev.kind == "stats"
+                for row in ev.stats.model_dump()["rows"] if row["id"] == "dock_fan"]
+        self.assertEqual(fans, ["40 %", "40 %"])
+
+    def test_nor_at_all_when_no_stream_shows_its_figures(self):
+        d = make_daemon()
+        d.ask_dock = lambda req, timeout=12.0: self.fail("the dock was asked")
+        Broadcaster(d)._read([Listener(Wants(stats="cpu_mhz")), Listener(Wants())],
+                             None, "digest", False)
 
 
 class MarksTest(unittest.TestCase):

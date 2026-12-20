@@ -49,6 +49,8 @@ import os
 import subprocess
 import threading
 import time
+from collections.abc import Callable
+from typing import TypeVar
 
 from vendors.models import DockLight, DockStep
 from vendors.protocols import DockAdapter
@@ -61,6 +63,8 @@ from engine.dock.address import AddressError, parse as parse_address
 from engine.dock.models import DockCurves
 from engine.dock.state import open_state
 from engine.storage.base import Section
+
+T = TypeVar("T")
 
 SCAN_TIMEOUT = 8.0
 KEEPALIVE_SECONDS = 30.0
@@ -345,6 +349,13 @@ class DockLink:
                         out.append(parts[1])
         return out
 
+    @staticmethod
+    async def _off_loop(fn: Callable[..., T], *args: object) -> T:
+        """`fn` on a worker thread. BlueZ's tools block for up to 30 s; on
+        this loop they'd hold every request for as long: the stream's
+        figures, the page's status, a curve being followed."""
+        return await asyncio.to_thread(fn, *args)
+
     async def connect(self) -> bool:
         from bleak import BleakScanner
 
@@ -358,7 +369,7 @@ class DockLink:
         # nothing, and gave up while a perfectly good connection sat idle.
         # Connecting by address works whether or not the dock is advertising.
         # An address the owner pinned is the only one tried.
-        candidates = [want_mac] if want_mac else [self.address] + self._known_addresses()
+        candidates = [want_mac] if want_mac else [self.address] + await self._off_loop(self._known_addresses)
         for candidate in dict.fromkeys(c for c in candidates if c):
             log(f"trying {candidate} ...")
             if await self._attach(candidate):
@@ -371,8 +382,8 @@ class DockLink:
             # Go around discovery: have BlueZ open the link, then attach to the
             # D-Bus object BlueZ already has.
             log(f"  asking BlueZ to connect {candidate} directly ...")
-            self._bluez_connect(candidate)
-            path = self._dbus_path(candidate)
+            await self._off_loop(self._bluez_connect, candidate)
+            path = await self._off_loop(self._dbus_path, candidate)
             if path:
                 log(f"  attaching via {path}")
                 if await self._attach_by_path(candidate, path):
@@ -403,7 +414,7 @@ class DockLink:
                 # reachable: it keeps previously-seen addresses long after the
                 # dock has dropped its link and stopped advertising.
                 cached = "known to BlueZ but not advertising" \
-                    if self._known_addresses() else "not known to BlueZ at all"
+                    if await self._off_loop(self._known_addresses) else "not known to BlueZ at all"
                 self.last_error = (
                     f"no BLE device named {self.proto.name!r} is advertising "
                     f"({cached}). The dock stops advertising once it has been "
@@ -419,7 +430,7 @@ class DockLink:
         self.connected = True
         self.connected_since = time.time()
         self.last_error = None
-        self.unit = self._unit_name(self.address) or self.unit
+        self.unit = await self._off_loop(self._unit_name, self.address) or self.unit
         self._save_state()          # remember the address for next time
         log(f"connected to {self.address} ({self.unit or 'name unknown'})")
 

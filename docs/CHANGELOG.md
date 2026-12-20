@@ -36,6 +36,17 @@
 - This changelog starts where OpenChassis does; see the README for where
   it came from.
 
+### The event stream no longer stalls while the dock connects
+
+- **The dock's link answers while it is connecting.** Its BlueZ tools
+  (`bluetoothctl connect` can take up to 30 s) ran on the link's own loop,
+  so every request waited behind them. The stream's dock figures were one
+  of those requests, and one sample held every client: a few figures came
+  after starting, then nothing for 20-30 s, at each reconnect attempt. The
+  tools now run on a worker thread.
+- **A sample asks the dock once,** not once for each open stream that
+  shows its figures.
+
 ### RAM and VRAM in the figures
 
 - The Statistics pane and the tray's tooltip have **RAM** under CPU and

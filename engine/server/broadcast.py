@@ -167,6 +167,10 @@ class Broadcaster:
             now = feed.settings_print(d)
             if settings is not None and now != settings and "system" not in topics:
                 topics.append("system")
+        # asked once a sample, not once a stream: while the link connects it
+        # can take its whole timeout to answer
+        dock = feed.dock_status(d) \
+            if any(feed.needs_dock(lst.wants.stats) for lst in listeners) else {}
         told: list[tuple[Listener, StreamEvent]] = []
         for listener in listeners:
             if topics:
@@ -175,5 +179,5 @@ class Broadcaster:
                 told.append((listener, TelemetryEvent(telemetry=tel)))
             if listener.wants.stats is not None:
                 told.append((listener, StatsEvent(
-                    stats=feed.figures(d, listener.wants.stats, readings))))
+                    stats=feed.figures(d, listener.wants.stats, readings, dock))))
         return told, feed.marks(tel), now

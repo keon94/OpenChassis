@@ -39,23 +39,36 @@ def telemetry(d: Daemon, readings: dict) -> Telemetry:
          "cooling": d.cooling_now(), "held": d.gate.held})
 
 
-def figures(d: Daemon, items: str, readings: dict | None = None) -> Stats:
+def figures(d: Daemon, items: str, readings: dict | None = None,
+            dock: dict | None = None) -> Stats:
     """The figures `items` names (comma-separated; all if none), read only
     from what they need: the GPU is asked only for its own figures, the dock
-    only for its. `readings` when the caller has them already."""
+    only for its. `readings` and `dock` (its status) when the caller has
+    them already."""
     chosen = stats.pick(items)
     needs = {s.needs for s in chosen}
     profile = d.load()[0]
     tel = readings if readings is not None else d.readings(gpu=stats.GPU in needs)
-    f = Figures(tel=tel, dock=d.ask_dock({"op": "status"}) if stats.DOCK in needs else {},
-                charge_stop=d.hw.charge_stop(profile))
+    if dock is None:
+        dock = dock_status(d) if stats.DOCK in needs else {}
+    f = Figures(tel=tel, dock=dock, charge_stop=d.hw.charge_stop(profile))
     return Stats(rows=[s.row(f) for s in chosen], preset_seq=d.presets.seq,
                  poll_ms=interval_ms(d))
+
+
+def dock_status(d: Daemon) -> dict:
+    """What the dock's link says of the dock, for its figures."""
+    return d.ask_dock({"op": "status"})
 
 
 def needs_gpu(items: str | None) -> bool:
     """Whether the figures `items` names (None: none) need the GPU read."""
     return items is not None and any(s.needs == stats.GPU for s in stats.pick(items))
+
+
+def needs_dock(items: str | None) -> bool:
+    """Whether the figures `items` names (None: none) need the dock asked."""
+    return items is not None and any(s.needs == stats.DOCK for s in stats.pick(items))
 
 
 def interval_ms(d: Daemon) -> int:
