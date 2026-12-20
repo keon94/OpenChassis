@@ -3613,6 +3613,14 @@ export type Telemetry = {
      */
     cpu_mhz?: number | null;
     /**
+     * Ram Used Mb
+     */
+    ram_used_mb?: number | null;
+    /**
+     * Ram Total Mb
+     */
+    ram_total_mb?: number | null;
+    /**
      * Sensors
      */
     sensors?: {
@@ -3698,6 +3706,14 @@ export type Telemetry = {
      * Gpu Load Pct
      */
     gpu_load_pct?: number | null;
+    /**
+     * Vram Used Mb
+     */
+    vram_used_mb?: number | null;
+    /**
+     * Vram Total Mb
+     */
+    vram_total_mb?: number | null;
     /**
      * Est Charge Mah
      */

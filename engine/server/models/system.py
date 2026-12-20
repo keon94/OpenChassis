@@ -101,6 +101,8 @@ class Telemetry(ApiModel):
     package_w: float | None = None
     cpu_load_pct: float | None = None
     cpu_mhz: int | None = None
+    ram_used_mb: int | None = None
+    ram_total_mb: int | None = None
     sensors: dict[str, int | float | None] | None = None
     capacity_pct: int | None = None
     charge_now_mah: int | None = None
@@ -122,6 +124,8 @@ class Telemetry(ApiModel):
     gpu_core_mhz: int | None = None
     gpu_mem_mhz: int | None = None
     gpu_load_pct: int | None = None
+    vram_used_mb: int | None = None
+    vram_total_mb: int | None = None
     est_charge_mah: float | None = None
     est_rate_ma: float | None = None
     est_samples: int | None = None

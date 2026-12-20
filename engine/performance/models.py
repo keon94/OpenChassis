@@ -75,3 +75,10 @@ class CpuReading:
     cores busy, clock the average across cores in MHz. None where unread."""
     cpu_load_pct: float | None
     cpu_mhz: int | None
+
+
+@dataclass(frozen=True)
+class MemoryReading:
+    """The RAM in use and installed, in MiB. None where unread."""
+    ram_used_mb: int | None
+    ram_total_mb: int | None

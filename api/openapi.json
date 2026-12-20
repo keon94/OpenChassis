@@ -9993,6 +9993,28 @@
             ],
             "title": "Cpu Mhz"
           },
+          "ram_used_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ram Used Mb"
+          },
+          "ram_total_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ram Total Mb"
+          },
           "sensors": {
             "anyOf": [
               {
@@ -10236,6 +10258,28 @@
               }
             ],
             "title": "Gpu Load Pct"
+          },
+          "vram_used_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vram Used Mb"
+          },
+          "vram_total_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vram Total Mb"
           },
           "est_charge_mah": {
             "anyOf": [

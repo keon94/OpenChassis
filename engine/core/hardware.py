@@ -34,6 +34,7 @@ from engine.gpu import mode as gpumode
 from engine.fans import curves as fans
 from engine.performance import tools
 from engine.performance.cpuload import CpuLoad
+from engine.performance.memory import Memory
 from engine.fans.state import FanState
 from vendors.protocols import MachineError, MachineProtocol, Unsupported
 
@@ -303,6 +304,7 @@ class Hardware:
         self._energy = None          # (microjoules, monotonic seconds)
         self._coulomb = None         # running charge integral, see _coulomb_step
         self.fan_state = FanState()  # whether the fan curves can be read now
+        self._mem = Memory()
         self._cpu = CpuLoad()        # load needs the reading before
         self.tools = tools.ToolRuns()  # a preset's tools, and how each last went
 
@@ -398,9 +400,10 @@ class Hardware:
         return {**self.kernel_telemetry(), **self.ec_telemetry()}
 
     def kernel_telemetry(self) -> dict:
-        """What the kernel counts, at no cost to the EC: package power (RAPL)
-        and the CPU's load and clock."""
-        return {"package_w": self.package_watts(), **asdict(self._cpu.read())}
+        """What the kernel counts, at no cost to the EC: package power (RAPL),
+        the CPU's load and clock, and the RAM in use."""
+        return {"package_w": self.package_watts(), **asdict(self._cpu.read()),
+                **asdict(self._mem.read())}
 
     def ec_telemetry(self) -> dict:
         """What the EC answers, each read costing it time: the sensors

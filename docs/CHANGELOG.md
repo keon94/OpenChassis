@@ -36,6 +36,16 @@
 - This changelog starts where OpenChassis does; see the README for where
   it came from.
 
+### RAM and VRAM in the figures
+
+- The Statistics pane and the tray's tooltip have **RAM** under CPU and
+  **VRAM** under GPU, each as used/total MB (`18258/61940 MB`). RAM is
+  MemTotal less MemAvailable from `/proc/meminfo`, as `free` counts it; VRAM
+  is the driver's, read with the GPU's other figures, only while it's awake
+  ("asleep" otherwise). Both are in MiB, as the kernel and the driver count.
+- A pane whose figures were picked by hand doesn't turn the new ones on:
+  tick them in Settings → Statistics.
+
 ### The backend diagrams show what config each part is told
 
 - `docs/architecture-backend.md` has a diagram of the config each part of

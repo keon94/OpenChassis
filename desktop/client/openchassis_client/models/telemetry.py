@@ -27,6 +27,8 @@ class Telemetry:
             package_w (float | None | Unset):
             cpu_load_pct (float | None | Unset):
             cpu_mhz (int | None | Unset):
+            ram_used_mb (int | None | Unset):
+            ram_total_mb (int | None | Unset):
             sensors (None | TelemetrySensorsType0 | Unset):
             capacity_pct (int | None | Unset):
             charge_now_mah (int | None | Unset):
@@ -48,6 +50,8 @@ class Telemetry:
             gpu_core_mhz (int | None | Unset):
             gpu_mem_mhz (int | None | Unset):
             gpu_load_pct (int | None | Unset):
+            vram_used_mb (int | None | Unset):
+            vram_total_mb (int | None | Unset):
             est_charge_mah (float | None | Unset):
             est_rate_ma (float | None | Unset):
             est_samples (int | None | Unset):
@@ -61,6 +65,8 @@ class Telemetry:
     package_w: float | None | Unset = UNSET
     cpu_load_pct: float | None | Unset = UNSET
     cpu_mhz: int | None | Unset = UNSET
+    ram_used_mb: int | None | Unset = UNSET
+    ram_total_mb: int | None | Unset = UNSET
     sensors: None | TelemetrySensorsType0 | Unset = UNSET
     capacity_pct: int | None | Unset = UNSET
     charge_now_mah: int | None | Unset = UNSET
@@ -82,6 +88,8 @@ class Telemetry:
     gpu_core_mhz: int | None | Unset = UNSET
     gpu_mem_mhz: int | None | Unset = UNSET
     gpu_load_pct: int | None | Unset = UNSET
+    vram_used_mb: int | None | Unset = UNSET
+    vram_total_mb: int | None | Unset = UNSET
     est_charge_mah: float | None | Unset = UNSET
     est_rate_ma: float | None | Unset = UNSET
     est_samples: int | None | Unset = UNSET
@@ -111,6 +119,18 @@ class Telemetry:
             cpu_mhz = UNSET
         else:
             cpu_mhz = self.cpu_mhz
+
+        ram_used_mb: int | None | Unset
+        if isinstance(self.ram_used_mb, Unset):
+            ram_used_mb = UNSET
+        else:
+            ram_used_mb = self.ram_used_mb
+
+        ram_total_mb: int | None | Unset
+        if isinstance(self.ram_total_mb, Unset):
+            ram_total_mb = UNSET
+        else:
+            ram_total_mb = self.ram_total_mb
 
         sensors: dict[str, Any] | None | Unset
         if isinstance(self.sensors, Unset):
@@ -240,6 +260,18 @@ class Telemetry:
         else:
             gpu_load_pct = self.gpu_load_pct
 
+        vram_used_mb: int | None | Unset
+        if isinstance(self.vram_used_mb, Unset):
+            vram_used_mb = UNSET
+        else:
+            vram_used_mb = self.vram_used_mb
+
+        vram_total_mb: int | None | Unset
+        if isinstance(self.vram_total_mb, Unset):
+            vram_total_mb = UNSET
+        else:
+            vram_total_mb = self.vram_total_mb
+
         est_charge_mah: float | None | Unset
         if isinstance(self.est_charge_mah, Unset):
             est_charge_mah = UNSET
@@ -297,6 +329,10 @@ class Telemetry:
             field_dict["cpu_load_pct"] = cpu_load_pct
         if cpu_mhz is not UNSET:
             field_dict["cpu_mhz"] = cpu_mhz
+        if ram_used_mb is not UNSET:
+            field_dict["ram_used_mb"] = ram_used_mb
+        if ram_total_mb is not UNSET:
+            field_dict["ram_total_mb"] = ram_total_mb
         if sensors is not UNSET:
             field_dict["sensors"] = sensors
         if capacity_pct is not UNSET:
@@ -339,6 +375,10 @@ class Telemetry:
             field_dict["gpu_mem_mhz"] = gpu_mem_mhz
         if gpu_load_pct is not UNSET:
             field_dict["gpu_load_pct"] = gpu_load_pct
+        if vram_used_mb is not UNSET:
+            field_dict["vram_used_mb"] = vram_used_mb
+        if vram_total_mb is not UNSET:
+            field_dict["vram_total_mb"] = vram_total_mb
         if est_charge_mah is not UNSET:
             field_dict["est_charge_mah"] = est_charge_mah
         if est_rate_ma is not UNSET:
@@ -390,6 +430,24 @@ class Telemetry:
             return cast(int | None | Unset, data)
 
         cpu_mhz = _parse_cpu_mhz(d.pop("cpu_mhz", UNSET))
+
+        def _parse_ram_used_mb(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        ram_used_mb = _parse_ram_used_mb(d.pop("ram_used_mb", UNSET))
+
+        def _parse_ram_total_mb(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        ram_total_mb = _parse_ram_total_mb(d.pop("ram_total_mb", UNSET))
 
         def _parse_sensors(data: object) -> None | TelemetrySensorsType0 | Unset:
             if data is None:
@@ -594,6 +652,24 @@ class Telemetry:
 
         gpu_load_pct = _parse_gpu_load_pct(d.pop("gpu_load_pct", UNSET))
 
+        def _parse_vram_used_mb(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        vram_used_mb = _parse_vram_used_mb(d.pop("vram_used_mb", UNSET))
+
+        def _parse_vram_total_mb(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        vram_total_mb = _parse_vram_total_mb(d.pop("vram_total_mb", UNSET))
+
         def _parse_est_charge_mah(data: object) -> float | None | Unset:
             if data is None:
                 return data
@@ -670,6 +746,8 @@ class Telemetry:
             package_w=package_w,
             cpu_load_pct=cpu_load_pct,
             cpu_mhz=cpu_mhz,
+            ram_used_mb=ram_used_mb,
+            ram_total_mb=ram_total_mb,
             sensors=sensors,
             capacity_pct=capacity_pct,
             charge_now_mah=charge_now_mah,
@@ -691,6 +769,8 @@ class Telemetry:
             gpu_core_mhz=gpu_core_mhz,
             gpu_mem_mhz=gpu_mem_mhz,
             gpu_load_pct=gpu_load_pct,
+            vram_used_mb=vram_used_mb,
+            vram_total_mb=vram_total_mb,
             est_charge_mah=est_charge_mah,
             est_rate_ma=est_rate_ma,
             est_samples=est_samples,

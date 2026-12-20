@@ -37,6 +37,23 @@ def _gpu(key: str, unit: str, places: int = 0) -> Callable[[Figures], str]:
     return read
 
 
+def _used_of(used: str, total: str) -> Callable[[Figures], str]:
+    """Memory as used/total MB (MiB, as the kernel and the driver count)."""
+    def read(f: Figures) -> str:
+        u, t = f.tel.get(used), f.tel.get(total)
+        return NONE if u is None or t is None else f"{u}/{t} MB"
+    return read
+
+
+def _gpu_used_of(used: str, total: str) -> Callable[[Figures], str]:
+    """The GPU's memory: none while it sleeps, and says so."""
+    def read(f: Figures) -> str:
+        if f.tel.get(used) is None and f.tel.get("gpu_state") not in (None, "active"):
+            return "asleep"
+        return _used_of(used, total)(f)
+    return read
+
+
 def _duty(key: str) -> Callable[[Figures], str]:
     """A fan's duty, from the EC's PWM (0-255)."""
     return lambda f: _fig(None if f.tel.get(key) is None else f.tel[key] / 255 * 100, "%")
@@ -120,11 +137,15 @@ STATS: tuple[Stat, ...] = (
     Stat("cpu_temp", "CPU", "Temp", _tel("cpu_temp_c", "°C")),
     Stat("cpu_load", "CPU", "Load", _tel("cpu_load_pct", "%")),
     Stat("cpu_power", "CPU", "Power", _tel("package_w", "W", 1)),
+    Stat("ram", "CPU", "RAM", _used_of("ram_used_mb", "ram_total_mb"),
+         why="used/total: what's in use, page cache not counted"),
     Stat("gpu_core", "GPU", "Core", _gpu("gpu_core_mhz", "MHz"), needs=GPU),
     Stat("gpu_mem", "GPU", "Memory", _gpu("gpu_mem_mhz", "MHz"), needs=GPU),
     Stat("gpu_load", "GPU", "Load", _gpu("gpu_load_pct", "%"), needs=GPU),
     Stat("gpu_power", "GPU", "Power", _gpu("gpu_power_w", "W", 1), needs=GPU),
     Stat("gpu_temp", "GPU", "Temp", _tel("gpu_temp_c", "°C")),
+    Stat("vram", "GPU", "VRAM", _gpu_used_of("vram_used_mb", "vram_total_mb"),
+         why="used/total, as the driver counts it", needs=GPU),
     Stat("fan_cpu", "Fans", "CPU", _duty("pwm1")),
     Stat("fan_gpu", "Fans", "GPU", _duty("pwm2")),
     Stat("dock_fan", "Cooler", "Fan", _dock(lambda d: _fig(d.get("fan"), "%")),

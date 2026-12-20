@@ -16,3 +16,5 @@ class GpuReading:
     gpu_core_mhz: int | None = None
     gpu_mem_mhz: int | None = None
     gpu_load_pct: int | None = None
+    vram_used_mb: int | None = None      # MiB, as the driver counts it
+    vram_total_mb: int | None = None

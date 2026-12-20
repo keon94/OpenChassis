@@ -61,6 +61,19 @@ class EachFigure(unittest.TestCase):
         self.assertEqual(shown({"gpu_state": "suspended"})["gpu_power"][1], "asleep")
         self.assertEqual(stats.BY_ID["gpu_power"].needs, stats.GPU)
 
+    def test_ram_under_the_cpu_vram_under_the_gpu(self):
+        got = shown({"ram_used_mb": 18258, "ram_total_mb": 61940, "gpu_state": "active",
+                     "vram_used_mb": 1536, "vram_total_mb": 24463})
+        self.assertEqual(got["ram"], ("RAM", "18258/61940 MB"))
+        self.assertEqual(got["vram"], ("VRAM", "1536/24463 MB"))
+        self.assertEqual((stats.BY_ID["ram"].group, stats.BY_ID["vram"].group), ("CPU", "GPU"))
+        self.assertEqual((stats.BY_ID["ram"].needs, stats.BY_ID["vram"].needs), ("", stats.GPU))
+
+    def test_memory_unread_or_the_gpu_asleep(self):
+        self.assertEqual(shown({})["ram"][1], "—")
+        self.assertEqual(shown({"gpu_state": "suspended"})["vram"][1], "asleep")
+        self.assertEqual(shown({"gpu_state": "active"})["vram"][1], "—")
+
     def test_the_cooler_as_last_set_or_not_there(self):
         got = shown({}, dock={"present": True, "fan": 45, "pump": "medium"})
         self.assertEqual((got["dock_fan"][1], got["dock_pump"][1]), ("45 %", "Medium"))

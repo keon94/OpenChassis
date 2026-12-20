@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """
-engine.gpu.readings — the discrete GPU's power, clocks and load.
+engine.gpu.readings — the discrete GPU's power, clocks, load and memory.
 
 The driver is asked (nvidia-smi) only while runtime PM has the GPU awake: a
 driver client wakes a sleeping GPU, and keeping it from sleep costs watts on
@@ -21,7 +21,8 @@ log = logging.getLogger("openchassis.gpu")
 
 AWAKE = "active"
 SMI = "nvidia-smi"
-QUERY = "power.draw,clocks.gr,clocks.mem,utilization.gpu"
+QUERY = "power.draw,clocks.gr,clocks.mem,utilization.gpu,memory.used,memory.total"
+FIELDS = QUERY.count(",") + 1
 TIMEOUT_S = 2
 
 
@@ -52,11 +53,12 @@ class GpuReadings:
         vals = self._query()
         if vals is None:
             return GpuReading(gpu_state=state)
-        power, core, mem, load = (_num(v) for v in vals)
+        power, core, mem, load, used, total = (_num(v) for v in vals)
         return GpuReading(gpu_state=state,
                           gpu_power_w=None if power is None else round(power, 1),
                           gpu_core_mhz=_whole(core), gpu_mem_mhz=_whole(mem),
-                          gpu_load_pct=_whole(load))
+                          gpu_load_pct=_whole(load),
+                          vram_used_mb=_whole(used), vram_total_mb=_whole(total))
 
     def _query(self) -> list[str] | None:
         try:
@@ -68,4 +70,4 @@ class GpuReadings:
             return None
         lines = r.stdout.strip().splitlines() if r.returncode == 0 else []
         vals = [v.strip() for v in lines[0].split(",")] if lines else []
-        return vals if len(vals) == 4 else None
+        return vals if len(vals) == FIELDS else None

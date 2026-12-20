@@ -11,6 +11,7 @@ import unittest
 from engine.gpu import device
 from engine.gpu.readings import GpuReadings
 from engine.performance.cpuload import CpuLoad
+from engine.performance.memory import Memory
 from engine.support.sampled import Sampled
 from tests.engine.daemon_stub import client, make_daemon
 
@@ -47,6 +48,26 @@ class Cpu(unittest.TestCase):
         self.assertEqual((r.cpu_load_pct, r.cpu_mhz), (None, None))
 
 
+class Ram(unittest.TestCase):
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d)
+        self.path = os.path.join(self.d, "meminfo")
+
+    def test_used_is_total_less_available_in_mib(self):
+        put(self.path, "MemTotal:       63427120 kB\nMemFree:  1000 kB\n"
+                       "MemAvailable:   44730212 kB\nCached: 5 kB\n")
+        r = Memory(self.path).read()
+        self.assertEqual((r.ram_used_mb, r.ram_total_mb), (18258, 61940))
+
+    def test_nothing_to_read(self):
+        r = Memory(os.path.join(self.d, "missing")).read()
+        self.assertEqual((r.ram_used_mb, r.ram_total_mb), (None, None))
+        put(self.path, "MemTotal: 100 kB\n")              # no MemAvailable
+        self.assertIsNone(Memory(self.path).read().ram_used_mb)
+
+
 class Gpu(unittest.TestCase):
 
     def setUp(self):
@@ -54,7 +75,7 @@ class Gpu(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.d)
         self.calls = []
 
-    def reader(self, state: str, out: str = "10.25, 180, 405, 7", code: int = 0):
+    def reader(self, state: str, out: str = "10.25, 180, 405, 7, 1536, 24463", code: int = 0):
         put(os.path.join(self.d, "power/runtime_status"), state)
 
         def run(cmd, **kw):
@@ -67,13 +88,21 @@ class Gpu(unittest.TestCase):
         self.assertEqual((r.gpu_state, r.gpu_power_w, r.gpu_core_mhz, r.gpu_mem_mhz, r.gpu_load_pct),
                          ("active", 10.2, 180, 405, 7))
 
+    def test_awake_it_reads_its_memory_used_and_installed(self):
+        r = self.reader("active").read()
+        self.assertEqual((r.vram_used_mb, r.vram_total_mb), (1536, 24463))
+
+    def test_a_driver_answering_fewer_figures_gives_none(self):
+        r = self.reader("active", out="10.25, 180, 405, 7").read()
+        self.assertEqual((r.gpu_state, r.gpu_power_w, r.vram_used_mb), ("active", None, None))
+
     def test_asleep_the_driver_is_never_asked(self):
         r = self.reader("suspended").read()
         self.assertEqual((r.gpu_state, r.gpu_power_w), ("suspended", None))
         self.assertEqual(self.calls, [])
 
     def test_a_figure_the_driver_doesnt_have(self):
-        r = self.reader("active", out="[N/A], 180, 405, 7").read()
+        r = self.reader("active", out="[N/A], 180, 405, 7, 1536, 24463").read()
         self.assertEqual((r.gpu_power_w, r.gpu_core_mhz), (None, 180))
 
     def test_the_driver_failing(self):
